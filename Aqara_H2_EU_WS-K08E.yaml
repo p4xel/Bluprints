@@ -20,8 +20,8 @@ blueprint:
     in **decoupled** mode. Double press and hold need **multi-click** enabled. On firmware 5658
     the upper buttons send single presses only.
   domain: automation
-  author: p4xel
-  source_url: https://github.com/p4xel/Bluprints/blob/main/Aqara_H2_EU_WS-K08E.yaml
+  author: NatanE6, p4xel
+  source_url: https://github.com/NatanE6/Bluprints/blob/main/Aqara_H2_EU_WS-K08E.yaml
   homeassistant:
     min_version: 2026.11.0
   input:
