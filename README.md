@@ -133,6 +133,50 @@ https://raw.githubusercontent.com/NatanE6/Bluprints/main/Aqara_H2_EU_WS-K07D.yam
 
 ---
 
+### Aqara H2 EU double rocker WS-K08E (Zigbee2MQTT)
+
+English blueprint for the **Aqara H2 EU double rocker** wall switch (WS-K08E / WS-K08D) paired with Zigbee2MQTT. Adapted from NatanE6's WS-K07D single rocker blueprint, with the same modes and behaviour.
+
+#### Setup
+
+1. **Pick the switch** from the list. If it isn't listed, leave the field empty and enter its MQTT topic (`zigbee2mqtt/NAME/action`).
+2. **Open a button section and choose what it does.** The form then shows only the settings that choice needs.
+
+#### Buttons
+
+| Button | Press | Double press | Hold |
+|--------|-------|--------------|------|
+| Upper left / right | ✓ (decoupled mode) | needs firmware support* | needs firmware support* |
+| Lower left / right | ✓ | ✓ (multi-click on) | ✓ (multi-click on) |
+
+\* Switch firmware 5658 (current) sends only single presses from the upper buttons.
+
+#### What a button can do
+
+| Choice | Result |
+|--------|--------|
+| **Nothing** | Ignores the button |
+| **Turn lights on / off** | Toggles the lights |
+| **Set white** | Warm (warmest your bulbs support), neutral 4000 K, cool 5800 K or a custom temperature |
+| **Set color** | Sets an RGB color |
+| **Change brightness** | Steps through 20% → 60% → 100% |
+| **Custom action** | Runs any Home Assistant action |
+
+Changing white, color or brightness also reaches lights that are off: they come on for one second to take the setting, then turn off again.
+
+**Shared group (optional):** for two or more bulbs, pick a Zigbee2MQTT group containing exactly the same bulbs, so the change is sent as one command and they react together.
+
+#### Requirements
+
+- Home Assistant **2026.11** or newer
+- Zigbee2MQTT with the switch publishing to `zigbee2mqtt/NAME/action`
+
+#### Import
+
+[![Import Blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fp4xel%2FBluprints%2Fblob%2Fmain%2FAqara_H2_EU_WS-K08E.yaml)
+
+---
+
 ## License
 
 Released under **The Unlicense** — do whatever you want with it.

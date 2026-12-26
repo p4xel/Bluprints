@@ -1,0 +1,1049 @@
+blueprint:
+  name: Aqara H2 EU double rocker WS-K08E (Zigbee2MQTT)
+  description: >-
+    Controls lights from an **Aqara H2 EU double rocker** wall switch (WS-K08E / WS-K08D)
+    paired with Zigbee2MQTT. Adapted from
+    [NatanE6's WS-K07D single rocker blueprint](https://github.com/NatanE6/Bluprints)
+    (The Unlicense).
+
+
+    1. Pick the switch.
+
+    2. Open a button section and choose what it does. Only the settings that choice needs are shown.
+
+
+    Changing white, color or brightness does not leave lights on that were off: they come on
+    for one second to take the new setting, then turn off again.
+
+
+    **Switch setup in Zigbee2MQTT:** the upper buttons only send presses when their channel is
+    in **decoupled** mode. Double press and hold need **multi-click** enabled. On firmware 5658
+    the upper buttons send single presses only.
+  domain: automation
+  author: p4xel
+  source_url: https://github.com/p4xel/Bluprints/blob/main/Aqara_H2_EU_WS-K08E.yaml
+  homeassistant:
+    min_version: 2026.11.0
+  input:
+    section_switch:
+      name: Switch
+      icon: mdi:light-switch
+      input:
+        switch_device:
+          name: Which switch?
+          description: >-
+            Lists Aqara H2 double rocker switches added through Zigbee2MQTT.
+            Not listed? Leave it empty and enter the MQTT topic below.
+          default: ""
+          selector:
+            device:
+              filter:
+                - integration: mqtt
+                  model_id: WS-K08E
+                - integration: mqtt
+                  model_id: WS-K08D
+        mqtt_action_topic:
+          name: MQTT topic
+          description: >-
+            Only when no switch is picked above. Enter `zigbee2mqtt/NAME/action`,
+            where NAME is the switch's friendly name in Zigbee2MQTT.
+          default: zigbee2mqtt/YOUR_DEVICE/action
+          visible:
+            field: switch_device
+            operator: not_exists
+          selector:
+            text: {}
+
+    section_upper_left_single:
+      name: "Upper left – press"
+      icon: mdi:arrow-up-bold
+      collapsed: true
+      description: "Upper buttons send presses only when that channel is in decoupled mode."
+      input:
+        upper_left_single_mode:
+          name: What should it do?
+          default: disabled
+          selector: &modes
+            select:
+              mode: list
+              options:
+                - label: Nothing
+                  value: disabled
+                - label: Turn lights on / off
+                  value: toggle
+                - label: Set white (warm, neutral, cool)
+                  value: cct
+                - label: Set color
+                  value: rgb
+                - label: Change brightness (20% → 60% → 100%)
+                  value: brightness_cycle
+                - label: Custom action
+                  value: custom
+        upper_left_single_lights:
+          name: Lights
+          description: Which lights this button controls.
+          default: []
+          visible:
+            field: upper_left_single_mode
+            operator: in
+            value: [toggle, cct, rgb, brightness_cycle]
+          selector: &lights
+            entity:
+              multiple: true
+              filter:
+                - domain: light
+        upper_left_single_cct_preset:
+          name: Which white?
+          default: warm
+          visible:
+            field: upper_left_single_mode
+            value: cct
+          selector: &white
+            select:
+              mode: list
+              options:
+                - label: Warm (the warmest your bulbs support)
+                  value: warm
+                - label: Neutral (4000 K)
+                  value: neutral
+                - label: Cool (5800 K)
+                  value: cool
+                - label: Custom
+                  value: custom
+        upper_left_single_cct_kelvin:
+          name: Custom white
+          default: 2700
+          visible:
+            - field: upper_left_single_mode
+              value: cct
+            - field: upper_left_single_cct_preset
+              value: custom
+          selector: &kelvin
+            color_temp:
+              unit: kelvin
+              min: 2000
+              max: 6500
+        upper_left_single_rgb:
+          name: Which color?
+          default: [255, 255, 255]
+          visible:
+            field: upper_left_single_mode
+            value: rgb
+          selector:
+            color_rgb: {}
+        upper_left_single_group:
+          name: Shared group (optional)
+          description: >-
+            With two or more lights above: pick a Zigbee group containing exactly the same
+            bulbs. The change is sent as one command, so they all react at once.
+          default: ""
+          visible:
+            field: upper_left_single_mode
+            operator: in
+            value: [cct, rgb, brightness_cycle]
+          selector: &group
+            entity:
+              filter:
+                - domain: light
+        upper_left_single_custom:
+          name: Action to run
+          default: []
+          visible:
+            field: upper_left_single_mode
+            value: custom
+          selector:
+            action: {}
+
+    section_upper_left_double:
+      name: "Upper left – double press"
+      icon: mdi:gesture-double-tap
+      collapsed: true
+      description: "Needs decoupled mode and multi-click. Switch firmware 5658 sends only single presses from the upper buttons, so this may never fire."
+      input:
+        upper_left_double_mode:
+          name: What should it do?
+          default: disabled
+          selector: *modes
+        upper_left_double_lights:
+          name: Lights
+          description: Which lights this button controls.
+          default: []
+          visible:
+            field: upper_left_double_mode
+            operator: in
+            value: [toggle, cct, rgb, brightness_cycle]
+          selector: *lights
+        upper_left_double_cct_preset:
+          name: Which white?
+          default: warm
+          visible:
+            field: upper_left_double_mode
+            value: cct
+          selector: *white
+        upper_left_double_cct_kelvin:
+          name: Custom white
+          default: 2700
+          visible:
+            - field: upper_left_double_mode
+              value: cct
+            - field: upper_left_double_cct_preset
+              value: custom
+          selector: *kelvin
+        upper_left_double_rgb:
+          name: Which color?
+          default: [255, 255, 255]
+          visible:
+            field: upper_left_double_mode
+            value: rgb
+          selector:
+            color_rgb: {}
+        upper_left_double_group:
+          name: Shared group (optional)
+          description: >-
+            With two or more lights above: pick a Zigbee group containing exactly the same
+            bulbs. The change is sent as one command, so they all react at once.
+          default: ""
+          visible:
+            field: upper_left_double_mode
+            operator: in
+            value: [cct, rgb, brightness_cycle]
+          selector: *group
+        upper_left_double_custom:
+          name: Action to run
+          default: []
+          visible:
+            field: upper_left_double_mode
+            value: custom
+          selector:
+            action: {}
+
+    section_upper_left_hold:
+      name: "Upper left – hold"
+      icon: mdi:gesture-tap-hold
+      collapsed: true
+      description: "Needs decoupled mode and multi-click. Switch firmware 5658 sends only single presses from the upper buttons, so this may never fire."
+      input:
+        upper_left_hold_mode:
+          name: What should it do?
+          default: disabled
+          selector: *modes
+        upper_left_hold_lights:
+          name: Lights
+          description: Which lights this button controls.
+          default: []
+          visible:
+            field: upper_left_hold_mode
+            operator: in
+            value: [toggle, cct, rgb, brightness_cycle]
+          selector: *lights
+        upper_left_hold_cct_preset:
+          name: Which white?
+          default: warm
+          visible:
+            field: upper_left_hold_mode
+            value: cct
+          selector: *white
+        upper_left_hold_cct_kelvin:
+          name: Custom white
+          default: 2700
+          visible:
+            - field: upper_left_hold_mode
+              value: cct
+            - field: upper_left_hold_cct_preset
+              value: custom
+          selector: *kelvin
+        upper_left_hold_rgb:
+          name: Which color?
+          default: [255, 255, 255]
+          visible:
+            field: upper_left_hold_mode
+            value: rgb
+          selector:
+            color_rgb: {}
+        upper_left_hold_group:
+          name: Shared group (optional)
+          description: >-
+            With two or more lights above: pick a Zigbee group containing exactly the same
+            bulbs. The change is sent as one command, so they all react at once.
+          default: ""
+          visible:
+            field: upper_left_hold_mode
+            operator: in
+            value: [cct, rgb, brightness_cycle]
+          selector: *group
+        upper_left_hold_custom:
+          name: Action to run
+          default: []
+          visible:
+            field: upper_left_hold_mode
+            value: custom
+          selector:
+            action: {}
+
+    section_upper_right_single:
+      name: "Upper right – press"
+      icon: mdi:arrow-up-bold
+      collapsed: true
+      description: "Upper buttons send presses only when that channel is in decoupled mode."
+      input:
+        upper_right_single_mode:
+          name: What should it do?
+          default: disabled
+          selector: *modes
+        upper_right_single_lights:
+          name: Lights
+          description: Which lights this button controls.
+          default: []
+          visible:
+            field: upper_right_single_mode
+            operator: in
+            value: [toggle, cct, rgb, brightness_cycle]
+          selector: *lights
+        upper_right_single_cct_preset:
+          name: Which white?
+          default: warm
+          visible:
+            field: upper_right_single_mode
+            value: cct
+          selector: *white
+        upper_right_single_cct_kelvin:
+          name: Custom white
+          default: 2700
+          visible:
+            - field: upper_right_single_mode
+              value: cct
+            - field: upper_right_single_cct_preset
+              value: custom
+          selector: *kelvin
+        upper_right_single_rgb:
+          name: Which color?
+          default: [255, 255, 255]
+          visible:
+            field: upper_right_single_mode
+            value: rgb
+          selector:
+            color_rgb: {}
+        upper_right_single_group:
+          name: Shared group (optional)
+          description: >-
+            With two or more lights above: pick a Zigbee group containing exactly the same
+            bulbs. The change is sent as one command, so they all react at once.
+          default: ""
+          visible:
+            field: upper_right_single_mode
+            operator: in
+            value: [cct, rgb, brightness_cycle]
+          selector: *group
+        upper_right_single_custom:
+          name: Action to run
+          default: []
+          visible:
+            field: upper_right_single_mode
+            value: custom
+          selector:
+            action: {}
+
+    section_upper_right_double:
+      name: "Upper right – double press"
+      icon: mdi:gesture-double-tap
+      collapsed: true
+      description: "Needs decoupled mode and multi-click. Switch firmware 5658 sends only single presses from the upper buttons, so this may never fire."
+      input:
+        upper_right_double_mode:
+          name: What should it do?
+          default: disabled
+          selector: *modes
+        upper_right_double_lights:
+          name: Lights
+          description: Which lights this button controls.
+          default: []
+          visible:
+            field: upper_right_double_mode
+            operator: in
+            value: [toggle, cct, rgb, brightness_cycle]
+          selector: *lights
+        upper_right_double_cct_preset:
+          name: Which white?
+          default: warm
+          visible:
+            field: upper_right_double_mode
+            value: cct
+          selector: *white
+        upper_right_double_cct_kelvin:
+          name: Custom white
+          default: 2700
+          visible:
+            - field: upper_right_double_mode
+              value: cct
+            - field: upper_right_double_cct_preset
+              value: custom
+          selector: *kelvin
+        upper_right_double_rgb:
+          name: Which color?
+          default: [255, 255, 255]
+          visible:
+            field: upper_right_double_mode
+            value: rgb
+          selector:
+            color_rgb: {}
+        upper_right_double_group:
+          name: Shared group (optional)
+          description: >-
+            With two or more lights above: pick a Zigbee group containing exactly the same
+            bulbs. The change is sent as one command, so they all react at once.
+          default: ""
+          visible:
+            field: upper_right_double_mode
+            operator: in
+            value: [cct, rgb, brightness_cycle]
+          selector: *group
+        upper_right_double_custom:
+          name: Action to run
+          default: []
+          visible:
+            field: upper_right_double_mode
+            value: custom
+          selector:
+            action: {}
+
+    section_upper_right_hold:
+      name: "Upper right – hold"
+      icon: mdi:gesture-tap-hold
+      collapsed: true
+      description: "Needs decoupled mode and multi-click. Switch firmware 5658 sends only single presses from the upper buttons, so this may never fire."
+      input:
+        upper_right_hold_mode:
+          name: What should it do?
+          default: disabled
+          selector: *modes
+        upper_right_hold_lights:
+          name: Lights
+          description: Which lights this button controls.
+          default: []
+          visible:
+            field: upper_right_hold_mode
+            operator: in
+            value: [toggle, cct, rgb, brightness_cycle]
+          selector: *lights
+        upper_right_hold_cct_preset:
+          name: Which white?
+          default: warm
+          visible:
+            field: upper_right_hold_mode
+            value: cct
+          selector: *white
+        upper_right_hold_cct_kelvin:
+          name: Custom white
+          default: 2700
+          visible:
+            - field: upper_right_hold_mode
+              value: cct
+            - field: upper_right_hold_cct_preset
+              value: custom
+          selector: *kelvin
+        upper_right_hold_rgb:
+          name: Which color?
+          default: [255, 255, 255]
+          visible:
+            field: upper_right_hold_mode
+            value: rgb
+          selector:
+            color_rgb: {}
+        upper_right_hold_group:
+          name: Shared group (optional)
+          description: >-
+            With two or more lights above: pick a Zigbee group containing exactly the same
+            bulbs. The change is sent as one command, so they all react at once.
+          default: ""
+          visible:
+            field: upper_right_hold_mode
+            operator: in
+            value: [cct, rgb, brightness_cycle]
+          selector: *group
+        upper_right_hold_custom:
+          name: Action to run
+          default: []
+          visible:
+            field: upper_right_hold_mode
+            value: custom
+          selector:
+            action: {}
+
+    section_lower_left_single:
+      name: "Lower left – press"
+      icon: mdi:arrow-down-bold
+      collapsed: true
+      input:
+        lower_left_single_mode:
+          name: What should it do?
+          default: disabled
+          selector: *modes
+        lower_left_single_lights:
+          name: Lights
+          description: Which lights this button controls.
+          default: []
+          visible:
+            field: lower_left_single_mode
+            operator: in
+            value: [toggle, cct, rgb, brightness_cycle]
+          selector: *lights
+        lower_left_single_cct_preset:
+          name: Which white?
+          default: warm
+          visible:
+            field: lower_left_single_mode
+            value: cct
+          selector: *white
+        lower_left_single_cct_kelvin:
+          name: Custom white
+          default: 2700
+          visible:
+            - field: lower_left_single_mode
+              value: cct
+            - field: lower_left_single_cct_preset
+              value: custom
+          selector: *kelvin
+        lower_left_single_rgb:
+          name: Which color?
+          default: [255, 255, 255]
+          visible:
+            field: lower_left_single_mode
+            value: rgb
+          selector:
+            color_rgb: {}
+        lower_left_single_group:
+          name: Shared group (optional)
+          description: >-
+            With two or more lights above: pick a Zigbee group containing exactly the same
+            bulbs. The change is sent as one command, so they all react at once.
+          default: ""
+          visible:
+            field: lower_left_single_mode
+            operator: in
+            value: [cct, rgb, brightness_cycle]
+          selector: *group
+        lower_left_single_custom:
+          name: Action to run
+          default: []
+          visible:
+            field: lower_left_single_mode
+            value: custom
+          selector:
+            action: {}
+
+    section_lower_left_double:
+      name: "Lower left – double press"
+      icon: mdi:gesture-double-tap
+      collapsed: true
+      description: "Needs multi-click enabled on the switch."
+      input:
+        lower_left_double_mode:
+          name: What should it do?
+          default: disabled
+          selector: *modes
+        lower_left_double_lights:
+          name: Lights
+          description: Which lights this button controls.
+          default: []
+          visible:
+            field: lower_left_double_mode
+            operator: in
+            value: [toggle, cct, rgb, brightness_cycle]
+          selector: *lights
+        lower_left_double_cct_preset:
+          name: Which white?
+          default: warm
+          visible:
+            field: lower_left_double_mode
+            value: cct
+          selector: *white
+        lower_left_double_cct_kelvin:
+          name: Custom white
+          default: 2700
+          visible:
+            - field: lower_left_double_mode
+              value: cct
+            - field: lower_left_double_cct_preset
+              value: custom
+          selector: *kelvin
+        lower_left_double_rgb:
+          name: Which color?
+          default: [255, 255, 255]
+          visible:
+            field: lower_left_double_mode
+            value: rgb
+          selector:
+            color_rgb: {}
+        lower_left_double_group:
+          name: Shared group (optional)
+          description: >-
+            With two or more lights above: pick a Zigbee group containing exactly the same
+            bulbs. The change is sent as one command, so they all react at once.
+          default: ""
+          visible:
+            field: lower_left_double_mode
+            operator: in
+            value: [cct, rgb, brightness_cycle]
+          selector: *group
+        lower_left_double_custom:
+          name: Action to run
+          default: []
+          visible:
+            field: lower_left_double_mode
+            value: custom
+          selector:
+            action: {}
+
+    section_lower_left_hold:
+      name: "Lower left – hold"
+      icon: mdi:gesture-tap-hold
+      collapsed: true
+      description: "Needs multi-click enabled on the switch."
+      input:
+        lower_left_hold_mode:
+          name: What should it do?
+          default: disabled
+          selector: *modes
+        lower_left_hold_lights:
+          name: Lights
+          description: Which lights this button controls.
+          default: []
+          visible:
+            field: lower_left_hold_mode
+            operator: in
+            value: [toggle, cct, rgb, brightness_cycle]
+          selector: *lights
+        lower_left_hold_cct_preset:
+          name: Which white?
+          default: warm
+          visible:
+            field: lower_left_hold_mode
+            value: cct
+          selector: *white
+        lower_left_hold_cct_kelvin:
+          name: Custom white
+          default: 2700
+          visible:
+            - field: lower_left_hold_mode
+              value: cct
+            - field: lower_left_hold_cct_preset
+              value: custom
+          selector: *kelvin
+        lower_left_hold_rgb:
+          name: Which color?
+          default: [255, 255, 255]
+          visible:
+            field: lower_left_hold_mode
+            value: rgb
+          selector:
+            color_rgb: {}
+        lower_left_hold_group:
+          name: Shared group (optional)
+          description: >-
+            With two or more lights above: pick a Zigbee group containing exactly the same
+            bulbs. The change is sent as one command, so they all react at once.
+          default: ""
+          visible:
+            field: lower_left_hold_mode
+            operator: in
+            value: [cct, rgb, brightness_cycle]
+          selector: *group
+        lower_left_hold_custom:
+          name: Action to run
+          default: []
+          visible:
+            field: lower_left_hold_mode
+            value: custom
+          selector:
+            action: {}
+
+    section_lower_right_single:
+      name: "Lower right – press"
+      icon: mdi:arrow-down-bold
+      collapsed: true
+      input:
+        lower_right_single_mode:
+          name: What should it do?
+          default: disabled
+          selector: *modes
+        lower_right_single_lights:
+          name: Lights
+          description: Which lights this button controls.
+          default: []
+          visible:
+            field: lower_right_single_mode
+            operator: in
+            value: [toggle, cct, rgb, brightness_cycle]
+          selector: *lights
+        lower_right_single_cct_preset:
+          name: Which white?
+          default: warm
+          visible:
+            field: lower_right_single_mode
+            value: cct
+          selector: *white
+        lower_right_single_cct_kelvin:
+          name: Custom white
+          default: 2700
+          visible:
+            - field: lower_right_single_mode
+              value: cct
+            - field: lower_right_single_cct_preset
+              value: custom
+          selector: *kelvin
+        lower_right_single_rgb:
+          name: Which color?
+          default: [255, 255, 255]
+          visible:
+            field: lower_right_single_mode
+            value: rgb
+          selector:
+            color_rgb: {}
+        lower_right_single_group:
+          name: Shared group (optional)
+          description: >-
+            With two or more lights above: pick a Zigbee group containing exactly the same
+            bulbs. The change is sent as one command, so they all react at once.
+          default: ""
+          visible:
+            field: lower_right_single_mode
+            operator: in
+            value: [cct, rgb, brightness_cycle]
+          selector: *group
+        lower_right_single_custom:
+          name: Action to run
+          default: []
+          visible:
+            field: lower_right_single_mode
+            value: custom
+          selector:
+            action: {}
+
+    section_lower_right_double:
+      name: "Lower right – double press"
+      icon: mdi:gesture-double-tap
+      collapsed: true
+      description: "Needs multi-click enabled on the switch."
+      input:
+        lower_right_double_mode:
+          name: What should it do?
+          default: disabled
+          selector: *modes
+        lower_right_double_lights:
+          name: Lights
+          description: Which lights this button controls.
+          default: []
+          visible:
+            field: lower_right_double_mode
+            operator: in
+            value: [toggle, cct, rgb, brightness_cycle]
+          selector: *lights
+        lower_right_double_cct_preset:
+          name: Which white?
+          default: warm
+          visible:
+            field: lower_right_double_mode
+            value: cct
+          selector: *white
+        lower_right_double_cct_kelvin:
+          name: Custom white
+          default: 2700
+          visible:
+            - field: lower_right_double_mode
+              value: cct
+            - field: lower_right_double_cct_preset
+              value: custom
+          selector: *kelvin
+        lower_right_double_rgb:
+          name: Which color?
+          default: [255, 255, 255]
+          visible:
+            field: lower_right_double_mode
+            value: rgb
+          selector:
+            color_rgb: {}
+        lower_right_double_group:
+          name: Shared group (optional)
+          description: >-
+            With two or more lights above: pick a Zigbee group containing exactly the same
+            bulbs. The change is sent as one command, so they all react at once.
+          default: ""
+          visible:
+            field: lower_right_double_mode
+            operator: in
+            value: [cct, rgb, brightness_cycle]
+          selector: *group
+        lower_right_double_custom:
+          name: Action to run
+          default: []
+          visible:
+            field: lower_right_double_mode
+            value: custom
+          selector:
+            action: {}
+
+    section_lower_right_hold:
+      name: "Lower right – hold"
+      icon: mdi:gesture-tap-hold
+      collapsed: true
+      description: "Needs multi-click enabled on the switch."
+      input:
+        lower_right_hold_mode:
+          name: What should it do?
+          default: disabled
+          selector: *modes
+        lower_right_hold_lights:
+          name: Lights
+          description: Which lights this button controls.
+          default: []
+          visible:
+            field: lower_right_hold_mode
+            operator: in
+            value: [toggle, cct, rgb, brightness_cycle]
+          selector: *lights
+        lower_right_hold_cct_preset:
+          name: Which white?
+          default: warm
+          visible:
+            field: lower_right_hold_mode
+            value: cct
+          selector: *white
+        lower_right_hold_cct_kelvin:
+          name: Custom white
+          default: 2700
+          visible:
+            - field: lower_right_hold_mode
+              value: cct
+            - field: lower_right_hold_cct_preset
+              value: custom
+          selector: *kelvin
+        lower_right_hold_rgb:
+          name: Which color?
+          default: [255, 255, 255]
+          visible:
+            field: lower_right_hold_mode
+            value: rgb
+          selector:
+            color_rgb: {}
+        lower_right_hold_group:
+          name: Shared group (optional)
+          description: >-
+            With two or more lights above: pick a Zigbee group containing exactly the same
+            bulbs. The change is sent as one command, so they all react at once.
+          default: ""
+          visible:
+            field: lower_right_hold_mode
+            operator: in
+            value: [cct, rgb, brightness_cycle]
+          selector: *group
+        lower_right_hold_custom:
+          name: Action to run
+          default: []
+          visible:
+            field: lower_right_hold_mode
+            value: custom
+          selector:
+            action: {}
+
+# restart: a quick second press acts immediately instead of waiting for the previous run.
+mode: restart
+max_exceeded: silent
+
+trigger_variables:
+  switch: !input switch_device
+
+triggers:
+  - trigger: mqtt
+    id: topic
+    enabled: "{{ not switch }}"
+    topic: !input mqtt_action_topic
+  # A trigger topic can't depend on the device, so the condition below checks its name.
+  - trigger: mqtt
+    id: device
+    enabled: "{{ switch | length > 0 }}"
+    topic: zigbee2mqtt/+/action
+
+variables:
+  press: >-
+    {% set pj = trigger.payload_json if trigger.payload_json is defined else {} %}
+    {% if pj is mapping and 'action' in pj %}{{ pj.action | string | lower }}
+    {%- else %}{{ trigger.payload | default('') | string | lower }}{% endif %}
+  buttons:
+    single_left:
+      mode: !input upper_left_single_mode
+      lights: !input upper_left_single_lights
+      group: !input upper_left_single_group
+      white: !input upper_left_single_cct_preset
+      kelvin: !input upper_left_single_cct_kelvin
+      rgb: !input upper_left_single_rgb
+    double_left:
+      mode: !input upper_left_double_mode
+      lights: !input upper_left_double_lights
+      group: !input upper_left_double_group
+      white: !input upper_left_double_cct_preset
+      kelvin: !input upper_left_double_cct_kelvin
+      rgb: !input upper_left_double_rgb
+    hold_left:
+      mode: !input upper_left_hold_mode
+      lights: !input upper_left_hold_lights
+      group: !input upper_left_hold_group
+      white: !input upper_left_hold_cct_preset
+      kelvin: !input upper_left_hold_cct_kelvin
+      rgb: !input upper_left_hold_rgb
+    single_right:
+      mode: !input upper_right_single_mode
+      lights: !input upper_right_single_lights
+      group: !input upper_right_single_group
+      white: !input upper_right_single_cct_preset
+      kelvin: !input upper_right_single_cct_kelvin
+      rgb: !input upper_right_single_rgb
+    double_right:
+      mode: !input upper_right_double_mode
+      lights: !input upper_right_double_lights
+      group: !input upper_right_double_group
+      white: !input upper_right_double_cct_preset
+      kelvin: !input upper_right_double_cct_kelvin
+      rgb: !input upper_right_double_rgb
+    hold_right:
+      mode: !input upper_right_hold_mode
+      lights: !input upper_right_hold_lights
+      group: !input upper_right_hold_group
+      white: !input upper_right_hold_cct_preset
+      kelvin: !input upper_right_hold_cct_kelvin
+      rgb: !input upper_right_hold_rgb
+    single_left_down:
+      mode: !input lower_left_single_mode
+      lights: !input lower_left_single_lights
+      group: !input lower_left_single_group
+      white: !input lower_left_single_cct_preset
+      kelvin: !input lower_left_single_cct_kelvin
+      rgb: !input lower_left_single_rgb
+    double_left_down:
+      mode: !input lower_left_double_mode
+      lights: !input lower_left_double_lights
+      group: !input lower_left_double_group
+      white: !input lower_left_double_cct_preset
+      kelvin: !input lower_left_double_cct_kelvin
+      rgb: !input lower_left_double_rgb
+    hold_left_down:
+      mode: !input lower_left_hold_mode
+      lights: !input lower_left_hold_lights
+      group: !input lower_left_hold_group
+      white: !input lower_left_hold_cct_preset
+      kelvin: !input lower_left_hold_cct_kelvin
+      rgb: !input lower_left_hold_rgb
+    single_right_down:
+      mode: !input lower_right_single_mode
+      lights: !input lower_right_single_lights
+      group: !input lower_right_single_group
+      white: !input lower_right_single_cct_preset
+      kelvin: !input lower_right_single_cct_kelvin
+      rgb: !input lower_right_single_rgb
+    double_right_down:
+      mode: !input lower_right_double_mode
+      lights: !input lower_right_double_lights
+      group: !input lower_right_double_group
+      white: !input lower_right_double_cct_preset
+      kelvin: !input lower_right_double_cct_kelvin
+      rgb: !input lower_right_double_rgb
+    hold_right_down:
+      mode: !input lower_right_hold_mode
+      lights: !input lower_right_hold_lights
+      group: !input lower_right_hold_group
+      white: !input lower_right_hold_cct_preset
+      kelvin: !input lower_right_hold_cct_kelvin
+      rgb: !input lower_right_hold_rgb
+
+# Conditions are checked before a restart, so e.g. "release_left_down" after a hold
+# or another switch's press doesn't cut a running action short.
+conditions:
+  - alias: This switch
+    condition: template
+    value_template: >-
+      {{ trigger.id != 'device'
+         or trigger.topic == 'zigbee2mqtt/' ~ device_attr(switch, 'name') ~ '/action' }}
+  - alias: This button does something
+    condition: template
+    value_template: "{{ press in buttons and buttons[press].mode != 'disabled' }}"
+
+actions:
+  - variables:
+      b: "{{ buttons[press] }}"
+  - choose:
+      - alias: Turn on / off
+        conditions: "{{ b.mode == 'toggle' }}"
+        sequence:
+          - action: light.toggle
+            target:
+              entity_id: "{{ b.lights }}"
+      - alias: "Custom action – Upper left – press"
+        conditions: "{{ b.mode == 'custom' and press == 'single_left' }}"
+        sequence: !input upper_left_single_custom
+      - alias: "Custom action – Upper left – double press"
+        conditions: "{{ b.mode == 'custom' and press == 'double_left' }}"
+        sequence: !input upper_left_double_custom
+      - alias: "Custom action – Upper left – hold"
+        conditions: "{{ b.mode == 'custom' and press == 'hold_left' }}"
+        sequence: !input upper_left_hold_custom
+      - alias: "Custom action – Upper right – press"
+        conditions: "{{ b.mode == 'custom' and press == 'single_right' }}"
+        sequence: !input upper_right_single_custom
+      - alias: "Custom action – Upper right – double press"
+        conditions: "{{ b.mode == 'custom' and press == 'double_right' }}"
+        sequence: !input upper_right_double_custom
+      - alias: "Custom action – Upper right – hold"
+        conditions: "{{ b.mode == 'custom' and press == 'hold_right' }}"
+        sequence: !input upper_right_hold_custom
+      - alias: "Custom action – Lower left – press"
+        conditions: "{{ b.mode == 'custom' and press == 'single_left_down' }}"
+        sequence: !input lower_left_single_custom
+      - alias: "Custom action – Lower left – double press"
+        conditions: "{{ b.mode == 'custom' and press == 'double_left_down' }}"
+        sequence: !input lower_left_double_custom
+      - alias: "Custom action – Lower left – hold"
+        conditions: "{{ b.mode == 'custom' and press == 'hold_left_down' }}"
+        sequence: !input lower_left_hold_custom
+      - alias: "Custom action – Lower right – press"
+        conditions: "{{ b.mode == 'custom' and press == 'single_right_down' }}"
+        sequence: !input lower_right_single_custom
+      - alias: "Custom action – Lower right – double press"
+        conditions: "{{ b.mode == 'custom' and press == 'double_right_down' }}"
+        sequence: !input lower_right_double_custom
+      - alias: "Custom action – Lower right – hold"
+        conditions: "{{ b.mode == 'custom' and press == 'hold_right_down' }}"
+        sequence: !input lower_right_hold_custom
+    default:
+      - alias: Remember which lights were off and prepare the setting
+        variables:
+          were_off: >-
+            {{ expand(b.lights) | selectattr('state', 'eq', 'off') | map(attribute='entity_id') | list }}
+          setting: >-
+            {% if b.mode == 'rgb' %}
+              {{ {'rgb_color': b.rgb} }}
+            {% elif b.mode == 'cct' %}
+              {% set warmest = expand(b.lights) | map(attribute='attributes.min_color_temp_kelvin')
+                 | select('number') | list %}
+              {{ {'color_temp_kelvin': {
+                    'warm': warmest | min if warmest else 2000,
+                    'neutral': 4000,
+                    'cool': 5800
+                  }.get(b.white, b.kelvin | int(2700))} }}
+            {% else %}
+              {% set levels = expand(b.lights) | selectattr('state', 'eq', 'on')
+                 | map(attribute='attributes.brightness') | select('number') | list %}
+              {% set now = (levels | first | int) * 100 // 255 if levels else 0 %}
+              {{ {'brightness_pct': 60 if now < 30 else 100 if now < 80 else 20} }}
+            {% endif %}
+      - alias: Apply the setting (one command if a shared group is set)
+        action: light.turn_on
+        target:
+          entity_id: "{{ b.group or b.lights }}"
+        data: "{{ setting }}"
+      - if: "{{ were_off | length > 0 }}"
+        then:
+          - delay:
+              seconds: 1
+          - alias: Turn the ones that were off back off
+            action: light.turn_off
+            target:
+              entity_id: "{{ were_off }}"
